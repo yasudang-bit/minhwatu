@@ -188,7 +188,7 @@ th:first-child,td:first-child{text-align:left}
       <li>초단 (4·5·7월 띠) 30점</li>
       <li>풍약 (10월 단풍 4장) 20점</li>
       <li>비약 (12월 비 4장) 20점</li>
-      <li>초약 (4·5·7월 중 한 달 4장) 20점</li>
+      <li>초약 (5월 난초 4장) 20점</li>
       <li>똥약 (11월 똥 4장, 5인일 때만) 20점</li>
     </ul>
     <p>약 점수는 다른 사람들이 한 사람당 약 점수만큼 내줍니다.</p>
@@ -288,7 +288,7 @@ const YAKS=[
   {n:'초단',p:30,f:cs=>[4,5,7].every(m=>cs.some(i=>mon(i)===m&&C(i).t==='R'))},
   {n:'풍약',p:20,f:cs=>cs.filter(i=>mon(i)===10).length===4},
   {n:'비약',p:20,f:cs=>cs.filter(i=>mon(i)===12).length===4},
-  ...[4,5,7].map(m=>({n:`초약(${m}월)`,p:20,f:cs=>cs.filter(i=>mon(i)===m).length===4})),
+  {n:'초약',p:20,f:cs=>cs.filter(i=>mon(i)===5).length===4},
   {n:'똥약',p:20,five:1,f:cs=>cs.filter(i=>mon(i)===11).length===4}, // 5인일 때만
 ];
 const cardPts=cs=>cs.reduce((a,i)=>a+PTS[T(i)],0);
@@ -331,8 +331,7 @@ const SUN=pi=>S&&pi===S.start?'<span class="sun">선</span>':'';
 // 약 진행 상황 (홍단 2/3 같은 표시)
 function yakProg(cs){
   const hasR=m=>cs.some(i=>mon(i)===m&&C(i).t==='R'),cnt=m=>cs.filter(i=>mon(i)===m).length;
-  const L=[['홍단',[1,2,3].filter(hasR).length,3],['청단',[6,9,10].filter(hasR).length,3],['초단',[4,5,7].filter(hasR).length,3],['풍약',cnt(10),4],['비약',cnt(12),4]];if(S&&S.n===5)L.push(['똥약',cnt(11),4]);
-  [4,5,7].forEach(m=>{const c=cnt(m);if(c)L.push([`초약(${m}월)`,c,4])});
+  const L=[['홍단',[1,2,3].filter(hasR).length,3],['청단',[6,9,10].filter(hasR).length,3],['초단',[4,5,7].filter(hasR).length,3],['풍약',cnt(10),4],['비약',cnt(12),4],['초약',cnt(5),4]];if(S&&S.n===5)L.push(['똥약',cnt(11),4]);
   return L.filter(x=>x[1]>0).map(([n,a,b])=>`<span class="${a===b?'ok':a===b-1?'near':''}">${n} ${a}/${b}</span>`).join('')||'<span>약 진행 없음</span>';
 }
 let capPi=null;
@@ -488,9 +487,10 @@ function nextRound(){
   if(online()){
     // 나간 사람·컴퓨터 자리에 관전자를 들여보냄 (새로 들어온 자리는 누적 0점부터)
     const here=new Set(NET.players.map(p=>p.uid)),wait=specs();
+    here.add(NET.uid); // 방장 자리는 절대 빼지 않음
     const seats=S.p.map(p=>p.uid&&here.has(p.uid)?{uid:p.uid,name:p.name}:(wait.shift()||null));
     totals=S.totals.map((t,i)=>((seats[i]&&seats[i].uid)||null)===(S.p[i].uid||null)?t:0);
-    NET.seats=seats;
+    NET.seats=seats;const mi=seats.findIndex(p=>p&&p.uid===NET.uid);if(mi>=0)ME=mi;
   }
   // 이전 판 1등(동점이면 앞자리)이 선
   const r=S.res,win=r?r.reduce((b,x,i)=>x.net>r[b].net?i:b,0):(S.start+1)%S.n;
@@ -522,7 +522,7 @@ $('bSolo').onclick=async()=>{
   }
   newGame(soloN);
 };segUI();
-const toStart=()=>{['mEnd','mQuit','mPick','mLobby'].forEach(i=>$(i).hidden=true);if(online())leave();else{S=null;try{localStorage.removeItem('minhwatu')}catch(e){}['opps','hand','floor','pile','myCaps','myYaks'].forEach(i=>$(i).innerHTML='');$('myPt').textContent='0';$('round').textContent='';say('')}$('mStart').hidden=false};
+const toStart=()=>{if(online())leave();['mEnd','mQuit','mPick','mLobby','mCap'].forEach(i=>$(i).hidden=true);{S=null;try{localStorage.removeItem('minhwatu')}catch(e){}['opps','hand','floor','pile','myCaps','myYaks'].forEach(i=>$(i).innerHTML='');$('myPt').textContent='0';$('round').textContent='';say('')}$('mStart').hidden=false};
 $('bNew').onclick=()=>{if(!S&&!online())return toStart();$('quitTxt').textContent=online()?(isHost()?'방을 닫고 처음 화면으로 돌아가요. 친구들의 게임도 끝나요.':'방에서 나가 처음 화면으로 돌아가요.'):'지금 판은 사라지고 처음 화면으로 돌아가요.';$('mQuit').hidden=false};
 $('bQuitY').onclick=toStart;$('bQuitN').onclick=()=>$('mQuit').hidden=true;
 const showRule=()=>$('mRule').hidden=false;
@@ -585,8 +585,9 @@ async function join(code){
 }
 function enterRoom(){
   try{localStorage.setItem('mh-nick',nick())}catch(e){}
-  ref('players/'+NET.uid).set({name:nick(),t:firebase.database.ServerValue.TIMESTAMP});
-  ref('players/'+NET.uid).onDisconnect().remove();
+  // 폰 화면이 꺼지거나 잠깐 다른 앱을 보면 연결이 끊겼다 다시 붙음 → 그때마다 참가자 등록을 되살림
+  const myName=nick(),reg=()=>{if(!NET)return;const r=ref('players/'+NET.uid);r.get().then(o=>{const t=o.exists()&&o.val().t||firebase.database.ServerValue.TIMESTAMP;r.set({name:myName,t});r.onDisconnect().remove()});if(NET.host){lobbyRef().onDisconnect().remove();lobbyPut()}};
+  reg();NET.conn=fbdb.ref('.info/connected');NET.conn.on('value',sn=>{if(sn.val())reg()});
   $('mStart').hidden=true;$('mLobby').hidden=!!NET.auto;onlMsg('');
   $('lCode').textContent=NET.code;
   const link=location.origin+location.pathname+'?room='+NET.code;$('lLink').value=link;
@@ -627,7 +628,8 @@ function startOnline(){
 }
 function leave(){
   if(!NET)return;
-  try{ref('players/'+NET.uid).remove();if(NET.host){ref('').remove();lobbyRef().remove()}ref('').off();ref('players').off();ref('state').off();ref('actions').off();ref('host').off()}catch(e){}
+  // 먼저 듣기를 끊어야 함: 지우는 순간 내 화면 이벤트가 바로 와서 결과 창을 다시 띄우는 일이 있었음
+  try{if(NET.conn)NET.conn.off();ref('').off();ref('players').off();ref('state').off();ref('actions').off();ref('host').off();ref('players/'+NET.uid).onDisconnect().cancel();ref('players/'+NET.uid).remove();if(NET.host){ref('').remove();lobbyRef().remove()}}catch(e){}
   NET=null;ME=0;SPEC=false;S=null;$('roomBar').hidden=true;$('mLobby').hidden=true;$('opps').innerHTML='';$('hand').innerHTML='';$('floor').innerHTML='';$('pile').innerHTML='';$('myCaps').innerHTML='';
   history.replaceState(null,'',location.pathname);
 }

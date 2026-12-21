@@ -189,6 +189,7 @@ th:first-child,td:first-child{text-align:left}
       <li>풍약 (10월 단풍 4장) 20점</li>
       <li>비약 (12월 비 4장) 20점</li>
       <li>초약 (4·5·7월 중 한 달 4장) 20점</li>
+      <li>똥약 (11월 똥 4장, 5인일 때만) 20점</li>
     </ul>
     <p>약 점수는 다른 사람들이 한 사람당 약 점수만큼 내줍니다.</p>
     <h3>정산</h3>
@@ -288,9 +289,10 @@ const YAKS=[
   {n:'풍약',p:20,f:cs=>cs.filter(i=>mon(i)===10).length===4},
   {n:'비약',p:20,f:cs=>cs.filter(i=>mon(i)===12).length===4},
   ...[4,5,7].map(m=>({n:`초약(${m}월)`,p:20,f:cs=>cs.filter(i=>mon(i)===m).length===4})),
+  {n:'똥약',p:20,five:1,f:cs=>cs.filter(i=>mon(i)===11).length===4}, // 5인일 때만
 ];
 const cardPts=cs=>cs.reduce((a,i)=>a+PTS[T(i)],0);
-const yaksOf=cs=>YAKS.filter(y=>y.f(cs));
+const yaksOf=cs=>YAKS.filter(y=>(!y.five||(S&&S.n===5))&&y.f(cs));
 const yakPts=cs=>yaksOf(cs).reduce((a,y)=>a+y.p,0);
 function settle(){
   const n=S.n,ys=S.p.map(p=>yakPts(p.cap)),tot=ys.reduce((a,b)=>a+b,0);
@@ -329,7 +331,7 @@ const SUN=pi=>S&&pi===S.start?'<span class="sun">선</span>':'';
 // 약 진행 상황 (홍단 2/3 같은 표시)
 function yakProg(cs){
   const hasR=m=>cs.some(i=>mon(i)===m&&C(i).t==='R'),cnt=m=>cs.filter(i=>mon(i)===m).length;
-  const L=[['홍단',[1,2,3].filter(hasR).length,3],['청단',[6,9,10].filter(hasR).length,3],['초단',[4,5,7].filter(hasR).length,3],['풍약',cnt(10),4],['비약',cnt(12),4]];
+  const L=[['홍단',[1,2,3].filter(hasR).length,3],['청단',[6,9,10].filter(hasR).length,3],['초단',[4,5,7].filter(hasR).length,3],['풍약',cnt(10),4],['비약',cnt(12),4]];if(S&&S.n===5)L.push(['똥약',cnt(11),4]);
   [4,5,7].forEach(m=>{const c=cnt(m);if(c)L.push([`초약(${m}월)`,c,4])});
   return L.filter(x=>x[1]>0).map(([n,a,b])=>`<span class="${a===b?'ok':a===b-1?'near':''}">${n} ${a}/${b}</span>`).join('')||'<span>약 진행 없음</span>';
 }

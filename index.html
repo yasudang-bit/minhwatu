@@ -27,7 +27,11 @@ header .sp{flex:1}
 @media(min-width:900px){.opps.many{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .seat{background:#00000030;border-radius:12px;padding:8px 10px;min-height:72px;display:flex;flex-direction:column;gap:4px}
 .seat.on{box-shadow:0 0 0 2px var(--gold)}
-.seat .top{display:flex;align-items:center;gap:8px;font-size:17px;flex-wrap:wrap}
+.seat .top{display:flex;align-items:center;gap:6px;font-size:17px;flex-wrap:nowrap;min-width:0}
+.seat .top .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.seat .top .yaks,.seat .top .backs{flex:0 1 auto;min-width:0;overflow:hidden;flex-wrap:nowrap}.seat .top .pt{flex:none}
+/* 상대 먹은 패는 잘리지 않게 줄바꿈으로 모두 보여 줌 */
+.opps .caps{flex-wrap:wrap;overflow:visible;gap:3px 8px}.opps .grp .card{margin-right:calc(var(--ow) * -.6)}
+.opps.many .seat .top{font-size:15px}.opps.many .seat .pt{font-size:20px}.opps.many .yak{font-size:11px;padding:1px 5px}.opps.many .backs i{width:12px;height:19px;margin-right:-5px}.opps.many .more{display:none}.opps.many .grp b{font-size:12px}
 .seat .nm{font-weight:700}
 .seat .pt{margin-left:auto;font:400 24px "Black Han Sans";color:var(--gold)}
 .backs{display:flex}
@@ -56,7 +60,7 @@ header .sp{flex:1}
 #msg b{color:var(--gold)}
 #me{flex:none;background:#00000030;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:8px}
 #me.on{box-shadow:0 0 0 2px var(--gold)}
-#hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;border-top:1px dashed #ffffff33;padding-top:8px}
 #hand .card{width:var(--cw);transition:transform .15s}
 #hand .card.match{transform:translateY(-6px);box-shadow:0 0 0 2px var(--gold),0 6px 10px #0007}
 #hand.wait .card{filter:brightness(.75)}

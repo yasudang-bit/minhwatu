@@ -14,9 +14,9 @@ html,body{height:100%}
 body{margin:0;background:radial-gradient(ellipse at 50% 45%,#1b6b3a 0,var(--felt) 45%,var(--felt2) 100%);color:var(--ink);font:15px/1.45 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none}
 button{font:inherit;cursor:pointer}
 #app{max-width:980px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:8px max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:10px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h1{font:400 28px/1.05 "Black Han Sans",sans-serif;margin:0;letter-spacing:.02em;color:#fff}
-h1{min-width:0;flex:1}h1 small{display:block;font:12px "Gowun Dodum";opacity:.8;margin-top:3px;line-height:1.35}h1 small span{white-space:nowrap}h1 small b{color:var(--gold);font-weight:700}
+h1{min-width:0;flex:1}#round{flex:0 0 100%;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-4px}#round:empty{display:none}#round b{color:var(--gold);font-weight:700}
 header .sp{flex:1}
 .btn{background:#f4efe2;color:#3b0a0a;border:0;border-radius:10px;padding:0 14px;min-height:40px;font-weight:700}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid #ffffff55}
@@ -122,12 +122,13 @@ th:first-child,td:first-child{text-align:left}
 <body>
 <div id="app">
   <header>
-    <h1>민화투<small id="round"></small></h1>
+    <h1>민화투</h1>
     <span class="sp"></span>
     <button class="btn ghost ico" id="bTag" aria-pressed="true" title="카드 표시" aria-label="카드 표시"><span>🏷️</span><i>표시</i></button>
     <button class="btn ghost ico" id="bSnd" aria-pressed="true" title="소리" aria-label="소리"><span>🔊</span><i>소리</i></button>
     <button class="btn ghost ico" id="bRule" title="규칙" aria-label="규칙"><span>📖</span><i>규칙</i></button>
     <button class="btn ico" id="bNew" title="종료" aria-label="종료"><span>✕</span><i>종료</i></button>
+    <div id="round"></div>
   </header>
   <div id="roomBar" hidden></div>
   <section class="opps" id="opps"></section>

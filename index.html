@@ -594,7 +594,7 @@ function leave(){
   NET=null;ME=0;SPEC=false;S=null;$('roomBar').hidden=true;$('mLobby').hidden=true;$('opps').innerHTML='';$('hand').innerHTML='';$('floor').innerHTML='';$('pile').innerHTML='';$('myCaps').innerHTML='';
   history.replaceState(null,'',location.pathname);
 }
-$('bHost').onclick=host;
+$('bHost').onclick=()=>host(false);
 $('bJoin').onclick=()=>join($('code').value);
 $('bStart').onclick=startOnline;
 $('lSeats').onchange=()=>{setTimeout(lobbyPut,0);soloN=+$('lSeats').value;try{localStorage.setItem('mh-n',soloN)}catch(e){}segUI()};

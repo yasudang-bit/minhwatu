@@ -86,6 +86,17 @@ th:first-child,td:first-child{text-align:left}
 .win{color:var(--red);font-weight:700}
 .notag .tag,.grp .tag,.backs .tag{display:none}
 .hero{display:flex;justify-content:center;gap:6px;margin:6px 0 12px}
+.start{padding:14px 16px;max-height:96vh}.start .hd{display:flex;align-items:center;gap:10px}.start h2{margin:0;font-size:28px}.start .hero{margin:0;gap:3px;flex:1;justify-content:flex-end}.start .hero .card{width:30px}
+.start h3{margin:10px 0 4px;font-size:15px}.start .row{margin-top:6px;gap:6px}.start .row .btn{min-height:44px}.start input{min-height:44px}
+#onlMsg{font-size:13px;color:#b91c1c;margin:4px 0 0;min-height:0}#onlMsg:empty{display:none}
+.link{background:none;border:0;color:#7a4b2a;text-decoration:underline;font-size:14px;padding:10px 0 0;min-height:36px}
+#roomList{list-style:none;margin:0;padding:0;max-height:150px;overflow:auto;border:1px solid #0002;border-radius:10px;background:#fff}
+#roomList li{border-bottom:1px solid #0001}#roomList li:last-child{border:0}
+#roomList button{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:center;width:100%;padding:8px 10px;min-height:44px;cursor:pointer;font-size:15px}
+#roomList button:focus-visible{outline:2px solid var(--red)}#roomList button.sel{background:#fde2e2}
+#roomList .no{font:400 18px "Black Han Sans";color:var(--red)}#roomList .who{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#roomList .st{font-size:13px;opacity:.75;white-space:nowrap}
+#roomList .empty{padding:10px;font-size:14px;opacity:.6}
+.start small{font-weight:400;opacity:.6;font-size:13px}
 .hero .card{width:54px;transform:rotate(var(--r))}
 @media(min-width:900px){:root{--sw:32px;--ow0:44px}}
 @media(max-width:520px){h1{font-size:21px}.btn{padding:0 8px;font-size:13px}header{gap:6px}:root{--sw:22px}#table{padding:6px;gap:8px}}
@@ -119,32 +130,33 @@ th:first-child,td:first-child{text-align:left}
 </div>
 
 <div class="modal" id="mStart">
-  <div class="sheet">
-    <div class="hero" id="hero"></div>
-    <h2>민화투 한 판?</h2>
-    <p>같은 달의 패를 맞춰 먹고, 점수 높은 패와 약을 모으세요.</p>
-    <h3 style="margin:14px 0 4px">인원</h3>
+  <div class="sheet start">
+    <div class="hd"><h2>민화투</h2><div class="hero" id="hero"></div></div>
+    <div id="rooms" hidden>
+      <h3>열린 방 <small id="roomsN"></small></h3>
+      <ul id="roomList"></ul>
+    </div>
+    <h3>인원</h3>
     <div class="row seg" id="seg" role="radiogroup" aria-label="인원">
       <button class="btn alt" data-n="2" role="radio">2인</button>
       <button class="btn alt" data-n="3" role="radio">3인</button>
       <button class="btn alt" data-n="4" role="radio">4인</button>
       <button class="btn alt" data-n="5" role="radio">5인</button>
     </div>
-    <p style="font-size:13px;opacity:.7;margin:6px 0 0">고른 인원은 컴퓨터와 할 때도, 친구와 방을 만들 때도 그대로 쓰여요</p>
     <div class="row"><button class="btn" id="bSolo">3인으로 시작</button></div>
     <div id="onl" hidden>
-      <h3 style="margin:16px 0 4px">친구와 온라인</h3>
-      <input id="nick" maxlength="8" placeholder="내 이름" autocomplete="nickname">
+      <h3>친구와 온라인</h3>
       <div class="row">
-        <button class="btn" id="bHost">방 만들기</button>
+        <input id="nick" maxlength="8" placeholder="내 이름" autocomplete="nickname" style="flex:1">
+        <button class="btn" id="bHost" style="flex:0 0 112px">방 만들기</button>
       </div>
-      <div class="row" style="margin-top:8px">
+      <div class="row">
         <input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리" style="flex:1">
-        <button class="btn alt" id="bJoin" style="flex:0 0 96px">참가</button>
+        <button class="btn alt" id="bJoin" style="flex:0 0 112px">참가</button>
       </div>
-      <p id="onlMsg" style="font-size:13px;color:#b91c1c;margin:6px 0 0"></p>
+      <p id="onlMsg"></p>
     </div>
-    <div class="row"><button class="btn alt" id="bRule2">규칙 보기</button></div>
+    <button class="link" id="bRule2">규칙 보기</button>
   </div>
 </div>
 
@@ -466,7 +478,16 @@ $('floor').addEventListener('click',onPick);$('pickCards').addEventListener('cli
 let soloN=3;try{soloN=+localStorage.getItem('mh-n')||3}catch(e){}
 const segUI=()=>{if($('lSeats'))$('lSeats').value=String(soloN);[...$('seg').children].forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.n===soloN)));$('bSolo').textContent=soloN+'인으로 시작'};
 $('seg').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;soloN=+b.dataset.n;try{localStorage.setItem('mh-n',soloN)}catch(e){}segUI()};
-$('bSolo').onclick=()=>newGame(soloN);segUI();
+$('bSolo').onclick=async()=>{
+  // 온라인이 되면 "○인으로 시작"도 방을 만들고 바로 시작 (빈자리는 컴퓨터, 다른 사람은 관전 후 다음 판 참여)
+  if(FB_CONFIG&&window.firebase){
+    $('bSolo').disabled=true;
+    try{await host(true)}catch(e){}
+    $('bSolo').disabled=false;
+    if(NET&&NET.auto){$('lSeats').value=String(soloN);NET.players=NET.players&&NET.players.length?NET.players:[{uid:NET.uid,name:nick()}];startOnline();return}
+  }
+  newGame(soloN);
+};segUI();
 const toStart=()=>{['mEnd','mQuit','mPick','mLobby'].forEach(i=>$(i).hidden=true);if(online())leave();else{S=null;try{localStorage.removeItem('minhwatu')}catch(e){}['opps','hand','floor','pile','myCaps','myYaks'].forEach(i=>$(i).innerHTML='');$('myPt').textContent='0';$('round').textContent='';say('')}$('mStart').hidden=false};
 $('bNew').onclick=()=>{if(!S&&!online())return toStart();$('quitTxt').textContent=online()?(isHost()?'방을 닫고 처음 화면으로 돌아가요. 친구들의 게임도 끝나요.':'방에서 나가 처음 화면으로 돌아가요.'):'지금 판은 사라지고 처음 화면으로 돌아가요.';$('mQuit').hidden=false};
 $('bQuitY').onclick=toStart;$('bQuitN').onclick=()=>$('mQuit').hidden=true;
@@ -488,17 +509,32 @@ async function fbInit(){
   const cred=await firebase.auth().signInAnonymously();fbuid=cred.user.uid;fbdb=firebase.database();return true;
 }
 const ref=p=>fbdb.ref(`rooms/${NET.code}/${p}`);
+// 열린 방 목록: rooms/lobby/{방번호} = {name 방장, n 인원, c 참가자 수, g 게임 중, t}
+const lobbyRef=()=>fbdb.ref('rooms/lobby/'+NET.code);
+function lobbyPut(){if(NET&&NET.host)lobbyRef().set({name:nick(),n:S?S.n:+$('lSeats').value,c:(NET.players||[]).length,g:!!S,t:firebase.database.ServerValue.TIMESTAMP})}
+let roomsOn=false;
+function watchRooms(){
+  if(roomsOn||!fbdb)return;roomsOn=true;$('rooms').hidden=false;
+  fbdb.ref('rooms/lobby').on('value',sn=>{
+    const v=sn.val()||{},now=Date.now();
+    const list=Object.entries(v).filter(([k,r])=>/^\d{4}$/.test(k)&&r&&now-(+r.t||0)<6*3600e3).sort((a,b)=>b[1].t-a[1].t);
+    $('roomsN').textContent=list.length?list.length+'개':'';
+    $('roomList').innerHTML=list.length?list.map(([k,r])=>`<li><button data-code="${k}" class="${$('code').value===k?'sel':''}"><span class="no">${k}</span><span class="who">${esc(String(r.name||'').slice(0,8))}</span><span class="st">${+r.n||'?'}인 · ${+r.c||0}명 ${r.g?'· 게임 중':'· 대기'}</span></button></li>`).join(''):'<li class="empty">지금 열린 방이 없어요. 방을 만들어 보세요.</li>';
+  },()=>{$('rooms').hidden=true});
+}
+$('roomList').onclick=e=>{const b=e.target.closest('[data-code]');if(!b)return;$('code').value=b.dataset.code;[...$('roomList').querySelectorAll('button')].forEach(x=>x.classList.toggle('sel',x===b));onlMsg($('nick').value.trim()?'참가를 누르세요':'이름을 넣고 참가를 누르세요');($('nick').value.trim()?$('bJoin'):$('nick')).focus()};
 function send(a){ref('actions').push({...a,uid:NET.uid,t:firebase.database.ServerValue.TIMESTAMP})}
 let pushT=null;
 function push(){clearTimeout(pushT);pushT=setTimeout(()=>{if(NET&&NET.host&&S)ref('state').set(JSON.stringify({...S,pick:S.pick}))},30)}
-const nick=()=>($('nick').value.trim()||'친구').slice(0,8);
+const nick=()=>($('nick').value.trim()||(NET&&NET.host?'방장':'친구')).slice(0,8);
 const onlMsg=t=>$('onlMsg').textContent=t;
-async function host(){
+async function host(auto){
   onlMsg('방 만드는 중…');
   try{if(!await fbInit())return onlMsg('온라인 설정이 아직 없어요')}catch(e){return onlMsg('연결 실패: 인터넷을 확인해 주세요')}
   let code;for(let i=0;i<20;i++){code=String(1000+Math.random()*9000|0);const snap=await fbdb.ref(`rooms/${code}/host`).get();if(!snap.exists())break}
-  NET={code,uid:fbuid,host:true,seats:[]};
+  NET={code,uid:fbuid,host:true,seats:[],auto:!!auto};
   await ref('').set({host:fbuid,created:firebase.database.ServerValue.TIMESTAMP});
+  lobbyRef().onDisconnect().remove();
   enterRoom();
 }
 async function join(code){
@@ -514,7 +550,7 @@ function enterRoom(){
   try{localStorage.setItem('mh-nick',nick())}catch(e){}
   ref('players/'+NET.uid).set({name:nick(),t:firebase.database.ServerValue.TIMESTAMP});
   ref('players/'+NET.uid).onDisconnect().remove();
-  $('mStart').hidden=true;$('mLobby').hidden=false;onlMsg('');
+  $('mStart').hidden=true;$('mLobby').hidden=!!NET.auto;onlMsg('');
   $('lCode').textContent=NET.code;
   const link=location.origin+location.pathname+'?room='+NET.code;$('lLink').value=link;
   $('lSeats').value=String(soloN);
@@ -526,6 +562,7 @@ function enterRoom(){
     [...$('lSeats').options].forEach(o=>o.disabled=+o.value<min);
     if(+$('lSeats').value<min)$('lSeats').value=min;
     if(S)render();
+    lobbyPut();
   });
   if(NET.host){
     ref('actions').on('child_added',sn=>{onAction(sn.val());sn.ref.remove()});
@@ -549,22 +586,22 @@ function startOnline(){
   const n=+$('lSeats').value;
   NET.seats=NET.players.slice(0,n);
   const meI=NET.seats.findIndex(p=>p.uid===NET.uid);ME=meI<0?0:meI;
-  newGame(n);
+  newGame(n);lobbyPut();
 }
 function leave(){
   if(!NET)return;
-  try{ref('players/'+NET.uid).remove();if(NET.host)ref('').remove();ref('').off();ref('players').off();ref('state').off();ref('actions').off();ref('host').off()}catch(e){}
+  try{ref('players/'+NET.uid).remove();if(NET.host){ref('').remove();lobbyRef().remove()}ref('').off();ref('players').off();ref('state').off();ref('actions').off();ref('host').off()}catch(e){}
   NET=null;ME=0;SPEC=false;S=null;$('roomBar').hidden=true;$('mLobby').hidden=true;$('opps').innerHTML='';$('hand').innerHTML='';$('floor').innerHTML='';$('pile').innerHTML='';$('myCaps').innerHTML='';
   history.replaceState(null,'',location.pathname);
 }
 $('bHost').onclick=host;
 $('bJoin').onclick=()=>join($('code').value);
 $('bStart').onclick=startOnline;
-$('lSeats').onchange=()=>{soloN=+$('lSeats').value;try{localStorage.setItem('mh-n',soloN)}catch(e){}segUI()};
+$('lSeats').onchange=()=>{setTimeout(lobbyPut,0);soloN=+$('lSeats').value;try{localStorage.setItem('mh-n',soloN)}catch(e){}segUI()};
 $('bLeave').onclick=()=>{leave();$('mStart').hidden=false};
 $('bShare').onclick=async()=>{const url=$('lLink').value;try{if(navigator.share){await navigator.share({title:'민화투 한 판 해요',text:`민화투 방 ${NET.code}`,url});return}}catch(e){}try{await navigator.clipboard.writeText(url);$('bShare').textContent='복사됨'}catch(e){$('lLink').select()}};
 try{$('nick').value=localStorage.getItem('mh-nick')||''}catch(e){}
-if(FB_CONFIG&&window.firebase){$('onl').hidden=false;const q=new URLSearchParams(location.search).get('room');if(q){$('code').value=q;onlMsg('이름을 넣고 참가를 누르세요')}}
+if(FB_CONFIG&&window.firebase){$('onl').hidden=false;fbInit().then(ok=>ok&&watchRooms()).catch(()=>{});const q=new URLSearchParams(location.search).get('room');if(q){$('code').value=q;onlMsg('이름을 넣고 참가를 누르세요')}}
 
 // ---- 시작 / 복원 ----
 function start(d){

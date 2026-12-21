@@ -121,14 +121,14 @@ th:first-child,td:first-child{text-align:left}
     <div class="hero" id="hero"></div>
     <h2>민화투 한 판?</h2>
     <p>같은 달의 패를 맞춰 먹고, 점수 높은 패와 약을 모으세요.</p>
-    <h3 style="margin:14px 0 4px">컴퓨터와 하기</h3>
+    <h3 style="margin:14px 0 4px">인원</h3>
     <div class="row seg" id="seg" role="radiogroup" aria-label="인원">
       <button class="btn alt" data-n="2" role="radio">2인</button>
       <button class="btn alt" data-n="3" role="radio">3인</button>
       <button class="btn alt" data-n="4" role="radio">4인</button>
       <button class="btn alt" data-n="5" role="radio">5인</button>
     </div>
-    <p style="font-size:13px;opacity:.7;margin:6px 0 0">인원을 고르고 시작을 누르세요 (나 + 컴퓨터)</p>
+    <p style="font-size:13px;opacity:.7;margin:6px 0 0">고른 인원은 컴퓨터와 할 때도, 친구와 방을 만들 때도 그대로 쓰여요</p>
     <div class="row"><button class="btn" id="bSolo">3인으로 시작</button></div>
     <div id="onl" hidden>
       <h3 style="margin:16px 0 4px">친구와 온라인</h3>
@@ -448,7 +448,7 @@ const onPick=e=>{
 };
 $('floor').addEventListener('click',onPick);$('pickCards').addEventListener('click',onPick);
 let soloN=3;try{soloN=+localStorage.getItem('mh-n')||3}catch(e){}
-const segUI=()=>{[...$('seg').children].forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.n===soloN)));$('bSolo').textContent=soloN+'인으로 시작'};
+const segUI=()=>{if($('lSeats'))$('lSeats').value=String(soloN);[...$('seg').children].forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.n===soloN)));$('bSolo').textContent=soloN+'인으로 시작'};
 $('seg').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;soloN=+b.dataset.n;try{localStorage.setItem('mh-n',soloN)}catch(e){}segUI()};
 $('bSolo').onclick=()=>newGame(soloN);segUI();
 const toStart=()=>{['mEnd','mQuit','mPick','mLobby'].forEach(i=>$(i).hidden=true);if(online())leave();else{S=null;try{localStorage.removeItem('minhwatu')}catch(e){}['opps','hand','floor','pile','myCaps','myYaks'].forEach(i=>$(i).innerHTML='');$('myPt').textContent='0';$('round').textContent='';say('')}$('mStart').hidden=false};
@@ -501,6 +501,7 @@ function enterRoom(){
   $('mStart').hidden=true;$('mLobby').hidden=false;onlMsg('');
   $('lCode').textContent=NET.code;
   const link=location.origin+location.pathname+'?room='+NET.code;$('lLink').value=link;
+  $('lSeats').value=String(soloN);
   $('lHost').hidden=!NET.host;$('lWait').hidden=NET.host;
   ref('players').on('value',sn=>{
     const v=sn.val()||{};NET.players=Object.entries(v).sort((a,b)=>a[1].t-b[1].t).map(([uid,p])=>({uid,name:String(p.name||'친구').slice(0,8)}));
@@ -542,6 +543,7 @@ function leave(){
 $('bHost').onclick=host;
 $('bJoin').onclick=()=>join($('code').value);
 $('bStart').onclick=startOnline;
+$('lSeats').onchange=()=>{soloN=+$('lSeats').value;try{localStorage.setItem('mh-n',soloN)}catch(e){}segUI()};
 $('bLeave').onclick=()=>{leave();$('mStart').hidden=false};
 $('bShare').onclick=async()=>{const url=$('lLink').value;try{if(navigator.share){await navigator.share({title:'민화투 한 판 해요',text:`민화투 방 ${NET.code}`,url});return}}catch(e){}try{await navigator.clipboard.writeText(url);$('bShare').textContent='복사됨'}catch(e){$('lLink').select()}};
 try{$('nick').value=localStorage.getItem('mh-nick')||''}catch(e){}

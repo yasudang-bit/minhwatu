@@ -78,6 +78,7 @@ header .sp{flex:1}
 .sheet label select{width:auto;margin-left:6px}
 #lPlayers{padding-left:22px;margin:4px 0}#lPlayers li{font-size:16px;padding:2px 0}
 #pickCards{display:flex;justify-content:center;gap:16px;margin-top:10px}#pickCards .card{width:min(38vw,170px);cursor:pointer;animation:none}#pickCards .card:active{transform:scale(.97)}
+.seg .btn{min-height:44px}.seg .btn[aria-checked=true]{background:var(--red);color:#fff}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
 th,td{padding:6px 4px;border-bottom:1px solid #0002;text-align:right}
 th:first-child,td:first-child{text-align:left}
@@ -101,11 +102,11 @@ th:first-child,td:first-child{text-align:left}
     <button class="btn ghost" id="bTag" aria-pressed="true">표시 켬</button>
     <button class="btn ghost" id="bSnd" aria-pressed="true">소리 켬</button>
     <button class="btn ghost" id="bRule">규칙</button>
-    <button class="btn" id="bNew">새 게임</button>
+    <button class="btn" id="bNew">종료</button>
   </header>
   <section class="opps" id="opps"></section>
   <section id="table"><div id="pile"></div><div id="floor"></div></section>
-  <div id="msg">시작하려면 새 게임을 누르세요</div>
+  <div id="msg"></div>
   <section id="me">
     <div class="seat" style="background:none;padding:0">
       <div class="top"><span class="nm" id="myName">나</span><span class="yaks" id="myYaks"></span><span class="pt" id="myPt">0</span></div>
@@ -119,14 +120,16 @@ th:first-child,td:first-child{text-align:left}
   <div class="sheet">
     <div class="hero" id="hero"></div>
     <h2>민화투 한 판?</h2>
-    <p>같은 달의 패를 맞춰 먹고, 점수 높은 패와 약을 모으세요. 컴퓨터와 겨룹니다.</p>
-    <div class="row">
-      <button class="btn alt" id="b2">2인</button>
-      <button class="btn" id="b3">3인</button>
-      <button class="btn alt" id="b4">4인</button>
-      <button class="btn alt" id="b5">5인</button>
+    <p>같은 달의 패를 맞춰 먹고, 점수 높은 패와 약을 모으세요.</p>
+    <h3 style="margin:14px 0 4px">컴퓨터와 하기</h3>
+    <div class="row seg" id="seg" role="radiogroup" aria-label="인원">
+      <button class="btn alt" data-n="2" role="radio">2인</button>
+      <button class="btn alt" data-n="3" role="radio">3인</button>
+      <button class="btn alt" data-n="4" role="radio">4인</button>
+      <button class="btn alt" data-n="5" role="radio">5인</button>
     </div>
-    <p style="font-size:13px;opacity:.7;margin:6px 0 0">나 + 컴퓨터 1~4명</p>
+    <p style="font-size:13px;opacity:.7;margin:6px 0 0">인원을 고르고 시작을 누르세요 (나 + 컴퓨터)</p>
+    <div class="row"><button class="btn" id="bSolo">3인으로 시작</button></div>
     <div id="onl" hidden>
       <h3 style="margin:16px 0 4px">친구와 온라인</h3>
       <input id="nick" maxlength="8" placeholder="내 이름" autocomplete="nickname">
@@ -190,6 +193,14 @@ th:first-child,td:first-child{text-align:left}
     </div>
     <p id="lWait" style="font-weight:700">방장이 시작하기를 기다리는 중…</p>
     <div class="row"><button class="btn alt" id="bLeave">나가기</button></div>
+  </div>
+</div>
+
+<div class="modal" id="mQuit" hidden>
+  <div class="sheet" style="text-align:center">
+    <h2 style="font-size:24px">게임을 끝낼까요?</h2>
+    <p id="quitTxt">처음 화면으로 돌아가요.</p>
+    <div class="row"><button class="btn" id="bQuitY">끝내기</button><button class="btn alt" id="bQuitN">계속하기</button></div>
   </div>
 </div>
 
@@ -272,7 +283,7 @@ function deal(n,totals,round,start){
   let ai=0;const seat=i=>humans[i]||{uid:null,name:'컴퓨터 '+(++ai)};
   const seats=Array.from({length:n},(_,i)=>seat(i));
   if(n===2&&!NET)seats[1].name='컴퓨터';
-  S={n,round,start,turn:start,deck,floor,p:hands.map((h,i)=>({name:seats[i].name,uid:seats[i].uid,ai:!seats[i].uid,hand:h.sort((a,b)=>a-b),cap:[]})),totals:totals||Array(n).fill(0),over:false,fx:0,msg:'',pick:null,res:null};
+  S={n,round,start,turn:start,deck,floor,p:hands.map((h,i)=>({name:seats[i].name,uid:seats[i].uid,ai:!seats[i].uid,hand:h.sort((a,b)=>a-b),cap:[]})),totals:totals||Array(n).fill(0),over:false,gid:Math.random(),fx:0,msg:'',pick:null,res:null};
 }
 let stable=null;
 const save=()=>{if(online())return;stable=JSON.parse(JSON.stringify(S));try{localStorage.setItem('minhwatu',JSON.stringify(stable))}catch(e){}};
@@ -340,22 +351,26 @@ tagBtn();
 const local=pi=>!online()||S.p[pi].uid===NET.uid;
 function choose(pi,opts){return new Promise(r=>{picker={pi,r};S.pick={pi,opts};render()})}
 function fx(){S.fx=(S.fx||0)+1;snd('play')}
+const alive=g=>S&&S.gid===g;
 async function resolve(pi,c,how){
-  const P=S.p[pi],m=S.floor.filter(i=>mon(i)===mon(c));
+  const g=S.gid,P=S.p[pi],m=S.floor.filter(i=>mon(i)===mon(c));
   S.floor.push(c);hl=new Set([c]);S.hl=c;fx();render();
-  await sleep(P.ai?550:400);
+  await sleep(P.ai?550:400);if(!alive(g))throw 0;
   if(!m.length){hl.clear();S.hl=null;return}
   let take=m;
   if(m.length===2){
     if(P.ai)take=[m.sort((a,b)=>val(b,pi)-val(a,pi))[0]];
-    else{say(local(pi)?`<b>${how==='flip'?'뒤집은 패':'낸 패'}</b>와 같은 달이 두 장이에요. 가져갈 패를 누르세요`:`${esc(P.name)}님이 가져갈 패를 고르는 중…`);take=[await choose(pi,m)];S.pick=null;picker=null}
+    else{say(local(pi)?`<b>${how==='flip'?'뒤집은 패':'낸 패'}</b>와 같은 달이 두 장이에요. 가져갈 패를 누르세요`:`${esc(P.name)}님이 가져갈 패를 고르는 중…`);take=[await choose(pi,m)];if(!alive(g))throw 0;S.pick=null;picker=null}
   }
   const got=[c,...take];
   S.floor=S.floor.filter(i=>!got.includes(i));P.cap.push(...got);hl.clear();S.hl=null;snd('take');
   say(`${esc(P.name)}: ${got.map(i=>label(i)).join(', ')} 먹음`);
-  render();await sleep(P.ai?450:350);
+  render();await sleep(P.ai?450:350);if(!alive(g))throw 0;
 }
 async function playCard(pi,c){
+  try{await playCard2(pi,c)}catch(e){busy=false;if(e!==0)throw e}
+}
+async function playCard2(pi,c){
   busy=true;const P=S.p[pi];
   P.hand=P.hand.filter(i=>i!==c);
   say(`${esc(P.name)}: ${label(c)} 냄`);
@@ -369,7 +384,7 @@ async function playCard(pi,c){
 async function next(){
   if(S.over)return render();
   const P=S.p[S.turn];
-  if(P.ai){say(`${esc(P.name)} 차례…`);render();await sleep(S.n>3?350:600);playCard(S.turn,aiPick(S.turn))}
+  if(P.ai){const g=S.gid;say(`${esc(P.name)} 차례…`);render();await sleep(S.n>3?350:600);if(!alive(g))return;playCard(S.turn,aiPick(S.turn))}
   else if(local(S.turn)){say('<b>내 차례</b> · 낼 패를 누르세요 (빛나는 패는 바닥과 맞아요)');render();save()}
   else{say(`<b>${esc(P.name)}</b>님 차례…`);render()}
 }
@@ -428,11 +443,16 @@ const onPick=e=>{
   if(isHost()){const r=picker.r;r(id)}else{send({type:'pick',id});$('mPick').hidden=true}
 };
 $('floor').addEventListener('click',onPick);$('pickCards').addEventListener('click',onPick);
-[2,3,4,5].forEach(n=>$('b'+n).onclick=()=>newGame(n));
-$('bNew').onclick=()=>{if(online()&&!confirmLeave())return;$('mEnd').hidden=true;if(online())leave();$('mStart').hidden=false};
+let soloN=3;try{soloN=+localStorage.getItem('mh-n')||3}catch(e){}
+const segUI=()=>{[...$('seg').children].forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.n===soloN)));$('bSolo').textContent=soloN+'인으로 시작'};
+$('seg').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;soloN=+b.dataset.n;try{localStorage.setItem('mh-n',soloN)}catch(e){}segUI()};
+$('bSolo').onclick=()=>newGame(soloN);segUI();
+const toStart=()=>{['mEnd','mQuit','mPick','mLobby'].forEach(i=>$(i).hidden=true);if(online())leave();else{S=null;try{localStorage.removeItem('minhwatu')}catch(e){}['opps','hand','floor','pile','myCaps','myYaks'].forEach(i=>$(i).innerHTML='');$('myPt').textContent='0';$('round').textContent='';say('')}$('mStart').hidden=false};
+$('bNew').onclick=()=>{if(!S&&!online())return toStart();$('quitTxt').textContent=online()?(isHost()?'방을 닫고 처음 화면으로 돌아가요. 친구들의 게임도 끝나요.':'방에서 나가 처음 화면으로 돌아가요.'):'지금 판은 사라지고 처음 화면으로 돌아가요.';$('mQuit').hidden=false};
+$('bQuitY').onclick=toStart;$('bQuitN').onclick=()=>$('mQuit').hidden=true;
 const showRule=()=>$('mRule').hidden=false;
 $('bRule').onclick=showRule;$('bRule2').onclick=showRule;$('bRuleX').onclick=()=>$('mRule').hidden=true;
-$('bNext').onclick=()=>{if(isHost())nextRound()};$('bReset').onclick=()=>{$('mEnd').hidden=true;if(online())leave();$('mStart').hidden=false};
+$('bNext').onclick=()=>{if(isHost())nextRound()};$('bReset').onclick=toStart;
 $('chart').innerHTML=Array.from({length:12},(_,m)=>`<div class="cm"><b>${m+1}월 ${MON[m+1]}</b>${[0,1,2,3].map(k=>cardEl(m*4+k)).join('')}</div>`).join('');
 $('hero').innerHTML=[0,8,28,44,40].map((i,k)=>cardEl(i,'').replace('class="card ','style="--r:'+(k-2)*6+'deg" class="card ')).join('');
 

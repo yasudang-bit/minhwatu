@@ -39,6 +39,7 @@ header .sp{flex:1}
 .grp b{font-size:13px;font-weight:400;opacity:.75;margin-right:3px;align-self:center}
 .yaks{display:flex;gap:4px;flex-wrap:wrap}
 .yak{font-size:12px;background:var(--gold);color:#3b0a0a;border-radius:20px;padding:1px 8px;font-weight:700}
+#roomBar{font-size:14px;background:#0000002e;border-radius:10px;padding:6px 10px;line-height:1.4}#roomBar b{color:var(--gold)}
 #table{flex:1;display:flex;align-items:center;gap:12px;padding:10px;min-height:calc(var(--cw) * 2.6);background:#0000001a;border-radius:16px;border:1px dashed #ffffff22}
 #pile{flex:none;position:relative;width:var(--cw);text-align:center;font-size:12px}
 #pile .card{box-shadow:2px 2px 0 #7f1212,4px 4px 0 #5e0d0d,5px 6px 8px #0008}
@@ -104,6 +105,7 @@ th:first-child,td:first-child{text-align:left}
     <button class="btn ghost" id="bRule">규칙</button>
     <button class="btn" id="bNew">종료</button>
   </header>
+  <div id="roomBar" hidden></div>
   <section class="opps" id="opps"></section>
   <section id="table"><div id="pile"></div><div id="floor"></div></section>
   <div id="msg"></div>
@@ -273,7 +275,9 @@ function settle(){
 // ---- 상태 ----
 // ME: 이 화면 주인의 자리. NET: 온라인 연결 정보 (null이면 혼자 하기)
 let S=null,busy=false,picker=null,hl=new Set(),ME=0,NET=null;
-const online=()=>!!NET,isHost=()=>!NET||NET.host,myTurnNow=()=>S&&S.turn===ME&&!S.over;
+const online=()=>!!NET,isHost=()=>!NET||NET.host,myTurnNow=()=>S&&!SPEC&&S.turn===ME&&!S.over;
+let SPEC=false; // 관전 중 (자리에 없는 사람)
+const specs=()=>NET&&S&&NET.players?NET.players.filter(p=>!S.p.some(q=>q.uid===p.uid)):[];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function deal(n,totals,round,start){
   let deck,floor,hands;
@@ -300,19 +304,21 @@ const yakHTML=cs=>yaksOf(cs).map(y=>`<span class="yak">${y.n}</span>`).join('');
 function render(){
   if(!S)return;
   $('round').textContent=`${S.round}판 · ${S.n}인`;
+  $('roomBar').hidden=!online();
+  if(online()){const sp=specs();$('roomBar').innerHTML=`방 <b>${esc(NET.code)}</b>${SPEC?' · <b>관전 중</b>':''} · 관전 ${sp.length}명${sp.length?': '+sp.map(p=>esc(p.name)+(p.uid===NET.uid?'(나)':'')).join(', '):''}`}
   const order=Array.from({length:S.n-1},(_,k)=>(ME+1+k)%S.n);
   $('opps').className='opps'+(S.n>3?' many':'');$('opps').innerHTML=order.map(pi=>[pi,S.p[pi]]).map(([pi,p])=>`<div class="seat ${S.turn===pi&&!S.over?'on':''}"><div class="top"><span class="nm">${esc(p.name)}</span><span class="backs">${p.hand.map(()=>'<i></i>').join('')}</span><span class="yaks">${yakHTML(p.cap)}</span><span class="pt">${cardPts(p.cap)}</span></div><div class="caps">${capsHTML(p.cap)}</div></div>`).join('');
   $('pile').innerHTML=S.deck.length?`<div class="card back">${backSVG}</div><div>${S.deck.length}장</div>`:'<div style="opacity:.5">더미 끝</div>';
   const groups={};S.floor.forEach(i=>(groups[mon(i)]=groups[mon(i)]||[]).push(i));
-  const pk=S.pick&&S.pick.pi===ME?S.pick:null,pickSet=pk?new Set(pk.opts):null;
+  const pk=!SPEC&&S.pick&&S.pick.pi===ME?S.pick:null,pickSet=pk?new Set(pk.opts):null;
   $('floor').innerHTML=Object.keys(groups).sort((a,b)=>a-b).map(m=>{const g=groups[m];return `<div class="fg n${g.length}">${g.map(i=>pickSet&&pickSet.has(i)?cardEl(i,'pick','button'):cardEl(i,hl.has(i)?'new':'')).join('')}</div>`}).join('');
   const me=S.p[ME],myTurn=myTurnNow()&&!busy&&!S.pick&&!(online()&&!isHost()&&NET.sent);
-  $('me').className=myTurnNow()?'on':'';$('myName').textContent=online()?me.name:'나';
+  $('me').className=myTurnNow()?'on':'';$('myName').textContent=online()?me.name+(SPEC?' (관전 중: 손패 가림)':''):'나';
   $('myPt').textContent=cardPts(me.cap);$('myYaks').innerHTML=yakHTML(me.cap);
   $('myCaps').innerHTML=capsHTML(me.cap)||'<span style="opacity:.5;font-size:13px">먹은 패가 여기 모입니다</span>';
   const fm=new Set(S.floor.map(mon));
   $('hand').className=myTurn?'':'wait';
-  $('hand').innerHTML=me.hand.map(i=>cardEl(i,myTurn&&fm.has(mon(i))?'match':'','button')).join('');
+  $('hand').innerHTML=SPEC?me.hand.map(()=>`<div class="card back">${backSVG}</div>`).join(''):me.hand.map(i=>cardEl(i,myTurn&&fm.has(mon(i))?'match':'','button')).join('');
   if(pk){$('pickWho').textContent='같은 달 패가 두 장 있어요';$('pickCards').innerHTML=pk.opts.map(i=>cardEl(i,'pick','button')).join('');$('mPick').hidden=false}else $('mPick').hidden=true;
   if(S.over&&S.res)showEnd();
   if(online()&&NET.host)push();
@@ -427,13 +433,23 @@ function endRound(){
 }
 function showEnd(){
   const r=S.res,top=Math.max(...r.map(x=>x.net));
-  $('endT').textContent=r[ME].net===top?'이번 판 승리!':'이번 판 종료';
+  $('endT').textContent=SPEC?'판 종료':r[ME].net===top?'이번 판 승리!':'이번 판 종료';
   $('endBody').innerHTML=`<table><thead><tr><th></th><th>패 점수</th><th>약 정산</th><th>판 점수</th><th>누적</th></tr></thead><tbody>${S.p.map((p,i)=>`<tr class="${r[i].net===top?'win':''}"><td>${esc(p.name)}${i===ME&&online()?' (나)':''}${r[i].yaks.length?`<br><small>${r[i].yaks.join(', ')}</small>`:''}</td><td>${r[i].cp}</td><td>${r[i].yk>0?'+':''}${r[i].yk}</td><td>${r[i].net>0?'+':''}${r[i].net}</td><td>${S.totals[i]>0?'+':''}${S.totals[i]}</td></tr>`).join('')}</tbody></table><p style="font-size:13px;opacity:.7;margin-top:8px">판 점수 = 패 점수 + 약 정산 − ${TOTAL()/S.n}점</p>`;
-  const h=isHost();$('bNext').hidden=!h;$('endWait').hidden=h;$('bReset').textContent=online()?'방 나가기':'처음부터';
+  const h=isHost();$('bNext').hidden=!h;$('endWait').hidden=h;$('endWait').textContent=SPEC?'다음 판에 컴퓨터 자리가 있으면 들어가서 함께 해요.':'방장이 다음 판을 시작하면 이어서 해요.';if(h&&online()){const sp=specs(),ai=S.p.filter(p=>p.ai).length;$('bNext').textContent=sp.length&&ai?`다음 판 (관전 ${Math.min(sp.length,ai)}명 참여)`:'다음 판'}$('bReset').textContent=online()?'방 나가기':'처음부터';
   $('mEnd').hidden=false;
 }
 function newGame(n){$('mStart').hidden=true;$('mEnd').hidden=true;$('mLobby').hidden=true;hl.clear();picker=null;deal(n,null,1,0);next()}
-function nextRound(){$('mEnd').hidden=true;picker=null;hl.clear();deal(S.n,S.totals,S.round+1,(S.start+1)%S.n);next()}
+function nextRound(){
+  $('mEnd').hidden=true;picker=null;hl.clear();let totals=S.totals;
+  if(online()){
+    // 나간 사람·컴퓨터 자리에 관전자를 들여보냄 (새로 들어온 자리는 누적 0점부터)
+    const here=new Set(NET.players.map(p=>p.uid)),wait=specs();
+    const seats=S.p.map(p=>p.uid&&here.has(p.uid)?{uid:p.uid,name:p.name}:(wait.shift()||null));
+    totals=S.totals.map((t,i)=>((seats[i]&&seats[i].uid)||null)===(S.p[i].uid||null)?t:0);
+    NET.seats=seats;
+  }
+  deal(S.n,totals,S.round+1,(S.start+1)%S.n);next();
+}
 
 // ---- 이벤트 ----
 $('hand').addEventListener('click',e=>{
@@ -509,6 +525,7 @@ function enterRoom(){
     const min=Math.max(2,Math.min(5,NET.players.length));
     [...$('lSeats').options].forEach(o=>o.disabled=+o.value<min);
     if(+$('lSeats').value<min)$('lSeats').value=min;
+    if(S)render();
   });
   if(NET.host){
     ref('actions').on('child_added',sn=>{onAction(sn.val());sn.ref.remove()});
@@ -516,11 +533,11 @@ function enterRoom(){
     ref('state').on('value',sn=>{
       const v=sn.val();if(!v)return;
       const prevFx=S?S.fx:null;
-      S=JSON.parse(v);ME=Math.max(0,S.p.findIndex(p=>p.uid===NET.uid));NET.sent=false;
+      S=JSON.parse(v);const mi=S.p.findIndex(p=>p.uid===NET.uid);SPEC=mi<0;ME=SPEC?0:mi;NET.sent=false;
       hl=new Set(S.hl!=null?[S.hl]:[]);
       $('mLobby').hidden=true;$('mStart').hidden=true;if(!S.over)$('mEnd').hidden=true;
       if(prevFx!==null&&S.fx!==prevFx)snd('play');
-      $('msg').innerHTML=S.msg||'';
+      $('msg').innerHTML=(S.msg||'').includes('내 차례')?`<b>${esc(S.p[S.turn].name)}</b>님 차례…`:(S.msg||'');
       if(myTurnNow()&&!S.pick)$('msg').innerHTML='<b>내 차례</b> · 낼 패를 누르세요';
       if(S.pick&&S.pick.pi===ME)$('msg').innerHTML='<b>같은 달이 두 장이에요.</b> 가져갈 패를 누르세요';
       render();
@@ -537,7 +554,7 @@ function startOnline(){
 function leave(){
   if(!NET)return;
   try{ref('players/'+NET.uid).remove();if(NET.host)ref('').remove();ref('').off();ref('players').off();ref('state').off();ref('actions').off();ref('host').off()}catch(e){}
-  NET=null;ME=0;S=null;$('mLobby').hidden=true;$('opps').innerHTML='';$('hand').innerHTML='';$('floor').innerHTML='';$('pile').innerHTML='';$('myCaps').innerHTML='';
+  NET=null;ME=0;SPEC=false;S=null;$('roomBar').hidden=true;$('mLobby').hidden=true;$('opps').innerHTML='';$('hand').innerHTML='';$('floor').innerHTML='';$('pile').innerHTML='';$('myCaps').innerHTML='';
   history.replaceState(null,'',location.pathname);
 }
 $('bHost').onclick=host;

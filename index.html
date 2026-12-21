@@ -160,8 +160,9 @@ th:first-child,td:first-child{text-align:left}
     </ul>
     <h3>달별 패 (왼쪽부터 1월~12월 아래로)</h3>
     <div id="chart"></div>
-    <h3>패 점수 (합계 240점)</h3>
+    <h3>패 점수 (합계 240점, 5인은 250점)</h3>
     <p>광 20점 · 열끗 10점 · 띠 5점 · 피 0점</p>
+    <p>5인일 때는 11월 똥의 빨간 쌍피를 <b>똥 10끗</b>(열끗 10점)으로 칩니다.</p>
     <h3>약 (보너스)</h3>
     <ul>
       <li>홍단 (1·2·3월 띠) 30점</li>
@@ -173,7 +174,7 @@ th:first-child,td:first-child{text-align:left}
     </ul>
     <p>약 점수는 다른 사람들이 한 사람당 약 점수만큼 내줍니다.</p>
     <h3>정산</h3>
-    <p>판 점수 = 먹은 패 점수 + 약 정산 − 기본 점수(240점 ÷ 인원: 2인 120, 3인 80, 4인 60, 5인 48점). 모든 손패를 내면 한 판이 끝나고, 점수는 판마다 누적됩니다.</p>
+    <p>판 점수 = 먹은 패 점수 + 약 정산 − 기본 점수(패 점수 합계 ÷ 인원: 2인 120, 3인 80, 4인 60, 5인 50점). 모든 손패를 내면 한 판이 끝나고, 점수는 판마다 누적됩니다.</p>
     <p style="opacity:.7;font-size:13px">약의 종류와 점수는 지역마다 조금씩 다릅니다. 이 게임은 위 규칙을 따릅니다.</p>
     <div class="row"><button class="btn" id="bRuleX">닫기</button></div>
   </div>
@@ -238,15 +239,18 @@ const TN={G:'광',A:'열끗',R:'띠',J:'피'};
 const CARDS=[];
 for(let m=1;m<=12;m++)DEF[m].forEach((t,k)=>CARDS.push({id:CARDS.length,m,t,k}));
 const C=id=>CARDS[id];
+// 5인일 때는 11월 똥 쌍피(빨간 바탕, id 41)를 열끗 10점으로 침
+const T=id=>S&&S.n===5&&id===41?'A':CARDS[id].t;
+const TOTAL=()=>S&&S.n===5?250:240;
 const mon=id=>CARDS[id].m;
 
 // ---- 카드 그림 (사용자가 준 화투 사진에서 잘라 화질 개선한 이미지, 위 <style id="cardimg">) ----
 function face(id){
   const c=C(id);
-  return `<svg viewBox="0 0 60 93" aria-hidden="true"><g class="tag"><rect x="6" y="6" width="${c.m>9?24:20}" height="12" rx="3" fill="#000000b0"/><text x="${c.m>9?18:16}" y="15.5" font-size="9" fill="#fff" text-anchor="middle" font-weight="700">${c.m}월</text>${c.t==='A'?'<circle cx="48" cy="13" r="6.5" fill="#1d4ed8" stroke="#fff"/><text x="48" y="16.2" font-size="8.5" fill="#fff" text-anchor="middle" font-weight="700">열</text>':''}${c.t==='J'?'<rect x="'+(c.m>9?31:27)+'" y="6" width="13" height="12" rx="3" fill="#000000b0"/><text x="'+(c.m>9?37.5:33.5)+'" y="15.5" font-size="8.5" fill="#fff" text-anchor="middle">피</text>':''}</g></svg>`;
+  return `<svg viewBox="0 0 60 93" aria-hidden="true"><g class="tag"><rect x="6" y="6" width="${c.m>9?24:20}" height="12" rx="3" fill="#000000b0"/><text x="${c.m>9?18:16}" y="15.5" font-size="9" fill="#fff" text-anchor="middle" font-weight="700">${c.m}월</text>${T(id)==='A'?'<circle cx="48" cy="13" r="6.5" fill="#1d4ed8" stroke="#fff"/><text x="48" y="16.2" font-size="8.5" fill="#fff" text-anchor="middle" font-weight="700">열</text>':''}${T(id)==='J'?'<rect x="'+(c.m>9?31:27)+'" y="6" width="13" height="12" rx="3" fill="#000000b0"/><text x="'+(c.m>9?37.5:33.5)+'" y="15.5" font-size="8.5" fill="#fff" text-anchor="middle">피</text>':''}</g></svg>`;
 }
 const backSVG=`<svg viewBox="0 0 60 96" aria-hidden="true"><rect x="5" y="5" width="50" height="86" rx="3" fill="none" stroke="#fca5a5" stroke-width="1.2" opacity=".6"/><path d="M30 34l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fca5a5" opacity=".5"/></svg>`;
-const label=id=>{const c=C(id);return `${c.m}월 ${MON[c.m]} ${c.t==='A'?ANI[c.m]:c.t==='R'?(RIB[c.m]?RIB[c.m]+'단 띠':'띠'):TN[c.t]}`};
+const label=id=>{const c=C(id),t=T(id);return `${c.m}월 ${MON[c.m]} ${t==='A'?(ANI[c.m]||'똥 10끗'):t==='R'?(RIB[c.m]?RIB[c.m]+'단 띠':'띠'):TN[t]}`};
 const cardEl=(id,cls='',tag='div')=>`<${tag} class="card c${id} ${cls}" data-id="${id}" ${tag==='button'?'':'role="img"'} aria-label="${label(id)}" title="${label(id)}">${face(id)}</${tag}>`;
 
 // ---- 점수 ----
@@ -258,12 +262,12 @@ const YAKS=[
   {n:'비약',p:20,f:cs=>cs.filter(i=>mon(i)===12).length===4},
   ...[4,5,7].map(m=>({n:`초약(${m}월)`,p:20,f:cs=>cs.filter(i=>mon(i)===m).length===4})),
 ];
-const cardPts=cs=>cs.reduce((a,i)=>a+PTS[C(i).t],0);
+const cardPts=cs=>cs.reduce((a,i)=>a+PTS[T(i)],0);
 const yaksOf=cs=>YAKS.filter(y=>y.f(cs));
 const yakPts=cs=>yaksOf(cs).reduce((a,y)=>a+y.p,0);
 function settle(){
   const n=S.n,ys=S.p.map(p=>yakPts(p.cap)),tot=ys.reduce((a,b)=>a+b,0);
-  return S.p.map((p,i)=>{const cp=cardPts(p.cap),yk=ys[i]*n-tot;return{cp,yk,net:cp+yk-240/n,yaks:yaksOf(p.cap)}});
+  return S.p.map((p,i)=>{const cp=cardPts(p.cap),yk=ys[i]*n-tot;return{cp,yk,net:cp+yk-TOTAL()/n,yaks:yaksOf(p.cap)}});
 }
 
 // ---- 상태 ----
@@ -290,7 +294,7 @@ const save=()=>{if(online())return;stable=JSON.parse(JSON.stringify(S));try{loca
 
 // ---- 그리기 ----
 function capsHTML(cs){
-  return ['G','A','R','J'].map(t=>{const g=cs.filter(i=>C(i).t===t).sort((a,b)=>a-b);return g.length?`<div class="grp"><b>${TN[t]}${g.length}</b>${g.map(i=>cardEl(i)).join('')}</div>`:''}).join('');
+  return ['G','A','R','J'].map(t=>{const g=cs.filter(i=>T(i)===t).sort((a,b)=>a-b);return g.length?`<div class="grp"><b>${TN[t]}${g.length}</b>${g.map(i=>cardEl(i)).join('')}</div>`:''}).join('');
 }
 const yakHTML=cs=>yaksOf(cs).map(y=>`<span class="yak">${y.n}</span>`).join('');
 function render(){
@@ -397,7 +401,7 @@ function onAction(a){
 }
 // ---- 컴퓨터 ----
 function val(i,pi){
-  const c=C(i),cap=S.p[pi].cap;let v=PTS[c.t];
+  const c=C(i),cap=S.p[pi].cap;let v=PTS[T(i)];
   if(c.t==='R'&&RIB[c.m]){const set={홍:[1,2,3],청:[6,9,10],초:[4,5,7]}[RIB[c.m]];const have=set.filter(m=>cap.some(x=>mon(x)===m&&C(x).t==='R')).length;v+=4+have*5}
   if([4,5,7,10,12].includes(c.m)){const have=cap.filter(x=>mon(x)===c.m).length;v+=have*3}
   return v;
@@ -424,7 +428,7 @@ function endRound(){
 function showEnd(){
   const r=S.res,top=Math.max(...r.map(x=>x.net));
   $('endT').textContent=r[ME].net===top?'이번 판 승리!':'이번 판 종료';
-  $('endBody').innerHTML=`<table><thead><tr><th></th><th>패 점수</th><th>약 정산</th><th>판 점수</th><th>누적</th></tr></thead><tbody>${S.p.map((p,i)=>`<tr class="${r[i].net===top?'win':''}"><td>${esc(p.name)}${i===ME&&online()?' (나)':''}${r[i].yaks.length?`<br><small>${r[i].yaks.join(', ')}</small>`:''}</td><td>${r[i].cp}</td><td>${r[i].yk>0?'+':''}${r[i].yk}</td><td>${r[i].net>0?'+':''}${r[i].net}</td><td>${S.totals[i]>0?'+':''}${S.totals[i]}</td></tr>`).join('')}</tbody></table><p style="font-size:13px;opacity:.7;margin-top:8px">판 점수 = 패 점수 + 약 정산 − ${240/S.n}점</p>`;
+  $('endBody').innerHTML=`<table><thead><tr><th></th><th>패 점수</th><th>약 정산</th><th>판 점수</th><th>누적</th></tr></thead><tbody>${S.p.map((p,i)=>`<tr class="${r[i].net===top?'win':''}"><td>${esc(p.name)}${i===ME&&online()?' (나)':''}${r[i].yaks.length?`<br><small>${r[i].yaks.join(', ')}</small>`:''}</td><td>${r[i].cp}</td><td>${r[i].yk>0?'+':''}${r[i].yk}</td><td>${r[i].net>0?'+':''}${r[i].net}</td><td>${S.totals[i]>0?'+':''}${S.totals[i]}</td></tr>`).join('')}</tbody></table><p style="font-size:13px;opacity:.7;margin-top:8px">판 점수 = 패 점수 + 약 정산 − ${TOTAL()/S.n}점</p>`;
   const h=isHost();$('bNext').hidden=!h;$('endWait').hidden=h;$('bReset').textContent=online()?'방 나가기':'처음부터';
   $('mEnd').hidden=false;
 }

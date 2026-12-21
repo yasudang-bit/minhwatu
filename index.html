@@ -16,7 +16,7 @@ button{font:inherit;cursor:pointer}
 #app{max-width:980px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:8px max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:10px}
 h1{font:400 28px/1.05 "Black Han Sans",sans-serif;margin:0;letter-spacing:.02em;color:#fff}
-h1{min-width:0;flex:1}h1 small{display:block;font:12px "Gowun Dodum";opacity:.8;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h1 small b{color:var(--gold);font-weight:700}
+h1{min-width:0;flex:1}h1 small{display:block;font:12px "Gowun Dodum";opacity:.8;margin-top:3px;line-height:1.35}h1 small span{white-space:nowrap}h1 small b{color:var(--gold);font-weight:700}
 header .sp{flex:1}
 .btn{background:#f4efe2;color:#3b0a0a;border:0;border-radius:10px;padding:0 14px;min-height:40px;font-weight:700}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid #ffffff55}
@@ -359,7 +359,7 @@ function showCap(pi){
 const yakHTML=cs=>yaksOf(cs).map(y=>`<span class="yak">${y.n}</span>`).join('');
 function render(){
   if(!S)return;
-  {const sp=specs();$('round').innerHTML=`${S.round}판 · ${S.n}인`+(online()?` · 방 <b>${esc(NET.code)}</b>`+(SPEC?' · <b>관전 중</b>':'')+(sp.length?` · 관전 ${sp.length}명: ${sp.map(p=>esc(p.name)+(p.uid===NET.uid?'(나)':'')).join(', ')}`:''):'')}
+  {const sp=specs();$('round').innerHTML=(online()?`<span>방 <b>${esc(NET.code)}</b></span> · `:'')+`<span>${S.round}판 · ${S.n}인</span>`+(online()?(SPEC?' · <span><b>관전 중</b></span>':'')+(sp.length?` · <span>관전 ${sp.length}명: ${sp.map(p=>esc(p.name)+(p.uid===NET.uid?'(나)':'')).join(', ')}</span>`:''):'')}
   $('roomBar').hidden=!online();
   if(online()){const sp=specs();$('roomBar').innerHTML=`방 <b>${esc(NET.code)}</b>${SPEC?' · <b>관전 중</b>':''} · 관전 ${sp.length}명${sp.length?': '+sp.map(p=>esc(p.name)+(p.uid===NET.uid?'(나)':'')).join(', '):''}`}
   const order=Array.from({length:S.n-1},(_,k)=>(ME+1+k)%S.n);

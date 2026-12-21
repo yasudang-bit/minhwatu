@@ -8,12 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--ow0:36px;--ow:var(--ow0);--felt:#14532d;--felt2:#0f3f22;--ink:#f4efe2;--red:#b91c1c;--gold:#facc15;--cw:min(84px,calc((100vw - 40px)/7.4),calc((100vh - 320px)/3));--sw:26px}
+:root{color-scheme:dark;--ow0:36px;--ow:var(--ow0);--felt:#14532d;--felt2:#0f3f22;--ink:#f4efe2;--red:#b91c1c;--gold:#facc15;--cw:min(84px,calc((100vw - 40px)/7.4),calc((100vh - 400px)/3.2));--sw:26px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:radial-gradient(ellipse at 50% 45%,#1b6b3a 0,var(--felt) 45%,var(--felt2) 100%);color:var(--ink);font:15px/1.45 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none}
 button{font:inherit;cursor:pointer}
-#app{max-width:980px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:8px;padding:8px max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))}
+#app{max-width:980px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:8px max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;gap:10px}
 h1{font:400 28px/1.05 "Black Han Sans",sans-serif;margin:0;letter-spacing:.02em;color:#fff}
 h1 small{font:13px "Gowun Dodum";opacity:.7;margin-left:6px}
@@ -21,7 +21,7 @@ header .sp{flex:1}
 .btn{background:#f4efe2;color:#3b0a0a;border:0;border-radius:10px;padding:0 14px;min-height:40px;font-weight:700}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid #ffffff55}
 .btn:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.opps{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.opps{flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
 .opps .grp .card{width:var(--ow);margin-right:calc(var(--ow) * -.5)}.opps .grp .card:last-child{margin-right:0}
 .opps.many{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.opps.many .seat{padding:6px 8px}.opps.many{--ow:calc(var(--ow0) * .85)}
 @media(min-width:900px){.opps.many{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -32,7 +32,7 @@ header .sp{flex:1}
 .seat .pt{margin-left:auto;font:400 24px "Black Han Sans";color:var(--gold)}
 .backs{display:flex}
 .backs i{width:18px;height:28px;border-radius:3px;background:var(--red);border:1.5px solid #fff3;margin-right:-6px;box-shadow:1px 1px 2px #0006}
-.caps{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-end}
+.caps{display:flex;flex-wrap:nowrap;gap:4px 10px;align-items:flex-end;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:none}.caps::-webkit-scrollbar{display:none}#myCaps{min-height:calc(var(--sw) * 1.55 + 2px)}.opps .caps{min-height:calc(var(--ow) * 1.55 + 2px)}.grp{flex:none}
 .grp{display:flex;align-items:flex-end}
 .grp .card{width:var(--sw);margin-right:calc(var(--sw) * -.55)}
 .grp .card:last-child{margin-right:0}
@@ -40,7 +40,7 @@ header .sp{flex:1}
 .yaks{display:flex;gap:4px;flex-wrap:wrap}
 .yak{font-size:12px;background:var(--gold);color:#3b0a0a;border-radius:20px;padding:1px 8px;font-weight:700}
 #roomBar{font-size:14px;background:#0000002e;border-radius:10px;padding:6px 10px;line-height:1.4}#roomBar b{color:var(--gold)}
-#table{flex:1;display:flex;align-items:center;gap:12px;padding:10px;min-height:calc(var(--cw) * 2.6);background:#0000001a;border-radius:16px;border:1px dashed #ffffff22}
+#table{flex:1 1 0;display:flex;align-items:center;gap:12px;padding:10px;min-height:calc(var(--cw) * 1.75);overflow:auto;background:#0000001a;border-radius:16px;border:1px dashed #ffffff22}
 #pile{flex:none;position:relative;width:var(--cw);text-align:center;font-size:12px}
 #pile .card{box-shadow:2px 2px 0 #7f1212,4px 4px 0 #5e0d0d,5px 6px 8px #0008}
 #floor{flex:1;display:flex;flex-wrap:wrap;gap:10px;align-content:center;justify-content:center}
@@ -50,7 +50,7 @@ header .sp{flex:1}
 .fg.n2{width:calc(var(--cw) * 1.3)}.fg.n3{width:calc(var(--cw) * 1.6)}
 #msg{text-align:center;min-height:24px;font-size:15px}
 #msg b{color:var(--gold)}
-#me{background:#00000030;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:8px}
+#me{flex:none;background:#00000030;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:8px}
 #me.on{box-shadow:0 0 0 2px var(--gold)}
 #hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #hand .card{width:var(--cw);transition:transform .15s}

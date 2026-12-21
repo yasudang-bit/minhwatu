@@ -38,6 +38,10 @@ header .sp{flex:1}
 .grp .card:last-child{margin-right:0}
 .grp b{font-size:13px;font-weight:400;opacity:.75;margin-right:3px;align-self:center}
 .yaks{display:flex;gap:4px;flex-wrap:wrap}
+.sun{display:inline-block;background:#c8322a;color:#fff;border-radius:6px;padding:0 5px;margin-left:4px;font:700 13px/19px sans-serif;vertical-align:2px}
+.seat{cursor:pointer}.seat .more{font-size:12px;opacity:.6;margin-left:4px}
+#capCards .cg{margin:8px 0}#capCards .cg b{display:block;font-size:15px;margin-bottom:4px}#capCards .cg div{display:flex;flex-wrap:wrap;gap:5px}#capCards .card{width:min(15vw,62px)}
+#capProg{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}#capProg span{background:#0001;border-radius:8px;padding:3px 8px;font-size:14px}#capProg span.ok{background:#c8322a;color:#fff;font-weight:700}#capProg span.near{background:#f1c40f66}
 .yak{font-size:12px;background:var(--gold);color:#3b0a0a;border-radius:20px;padding:1px 8px;font-weight:700}
 #roomBar{font-size:14px;background:#0000002e;border-radius:10px;padding:6px 10px;line-height:1.4}#roomBar b{color:var(--gold)}
 #table{flex:1 1 0;display:flex;align-items:center;gap:12px;padding:10px;min-height:calc(var(--cw) * 1.75);overflow:auto;background:#0000001a;border-radius:16px;border:1px dashed #ffffff22}
@@ -227,6 +231,15 @@ th:first-child,td:first-child{text-align:left}
   </div>
 </div>
 
+<div class="modal" id="mCap" hidden>
+  <div class="sheet">
+    <h2 id="capT" style="font-size:22px;margin:0 0 4px"></h2>
+    <div id="capProg"></div>
+    <div id="capCards"></div>
+    <button class="btn" id="bCapX" style="width:100%;margin-top:10px">닫기</button>
+  </div>
+</div>
+
 <div class="modal" id="mEnd" hidden>
   <div class="sheet">
     <h2 id="endT">판 종료</h2>
@@ -312,6 +325,22 @@ const save=()=>{if(online())return;stable=JSON.parse(JSON.stringify(S));try{loca
 function capsHTML(cs){
   return ['G','A','R','J'].map(t=>{const g=cs.filter(i=>T(i)===t).sort((a,b)=>a-b);return g.length?`<div class="grp"><b>${TN[t]}${g.length}</b>${g.map(i=>cardEl(i)).join('')}</div>`:''}).join('');
 }
+const SUN=pi=>S&&pi===S.start?'<span class="sun">선</span>':'';
+// 약 진행 상황 (홍단 2/3 같은 표시)
+function yakProg(cs){
+  const hasR=m=>cs.some(i=>mon(i)===m&&C(i).t==='R'),cnt=m=>cs.filter(i=>mon(i)===m).length;
+  const L=[['홍단',[1,2,3].filter(hasR).length,3],['청단',[6,9,10].filter(hasR).length,3],['초단',[4,5,7].filter(hasR).length,3],['풍약',cnt(10),4],['비약',cnt(12),4]];
+  [4,5,7].forEach(m=>{const c=cnt(m);if(c)L.push([`초약(${m}월)`,c,4])});
+  return L.filter(x=>x[1]>0).map(([n,a,b])=>`<span class="${a===b?'ok':a===b-1?'near':''}">${n} ${a}/${b}</span>`).join('')||'<span>약 진행 없음</span>';
+}
+let capPi=null;
+function showCap(pi){
+  capPi=pi;const p=S.p[pi];
+  $('capT').innerHTML=`${esc(pi===ME&&!online()?'나':p.name)}${SUN(pi)} · ${cardPts(p.cap)}점 · ${p.cap.length}장`;
+  $('capProg').innerHTML=yakProg(p.cap);
+  $('capCards').innerHTML=['G','A','R','J'].map(t=>{const g=p.cap.filter(i=>T(i)===t).sort((a,b)=>a-b);return g.length?`<div class="cg"><b>${TN[t]} ${g.length}장</b><div>${g.map(i=>cardEl(i)).join('')}</div></div>`:''}).join('')||'<p style="opacity:.6">아직 먹은 패가 없어요</p>';
+  $('mCap').hidden=false;
+}
 const yakHTML=cs=>yaksOf(cs).map(y=>`<span class="yak">${y.n}</span>`).join('');
 function render(){
   if(!S)return;
@@ -319,19 +348,20 @@ function render(){
   $('roomBar').hidden=!online();
   if(online()){const sp=specs();$('roomBar').innerHTML=`방 <b>${esc(NET.code)}</b>${SPEC?' · <b>관전 중</b>':''} · 관전 ${sp.length}명${sp.length?': '+sp.map(p=>esc(p.name)+(p.uid===NET.uid?'(나)':'')).join(', '):''}`}
   const order=Array.from({length:S.n-1},(_,k)=>(ME+1+k)%S.n);
-  $('opps').className='opps'+(S.n>3?' many':'');$('opps').innerHTML=order.map(pi=>[pi,S.p[pi]]).map(([pi,p])=>`<div class="seat ${S.turn===pi&&!S.over?'on':''}"><div class="top"><span class="nm">${esc(p.name)}</span><span class="backs">${p.hand.map(()=>'<i></i>').join('')}</span><span class="yaks">${yakHTML(p.cap)}</span><span class="pt">${cardPts(p.cap)}</span></div><div class="caps">${capsHTML(p.cap)}</div></div>`).join('');
+  $('opps').className='opps'+(S.n>3?' many':'');$('opps').innerHTML=order.map(pi=>[pi,S.p[pi]]).map(([pi,p])=>`<div class="seat ${S.turn===pi&&!S.over?'on':''}" data-pi="${pi}"><div class="top"><span class="nm">${esc(p.name)}${SUN(pi)}<span class="more">🔍</span></span><span class="backs">${p.hand.map(()=>'<i></i>').join('')}</span><span class="yaks">${yakHTML(p.cap)}</span><span class="pt">${cardPts(p.cap)}</span></div><div class="caps">${capsHTML(p.cap)}</div></div>`).join('');
   $('pile').innerHTML=S.deck.length?`<div class="card back">${backSVG}</div><div>${S.deck.length}장</div>`:'<div style="opacity:.5">더미 끝</div>';
   const groups={};S.floor.forEach(i=>(groups[mon(i)]=groups[mon(i)]||[]).push(i));
   const pk=!SPEC&&S.pick&&S.pick.pi===ME?S.pick:null,pickSet=pk?new Set(pk.opts):null;
   $('floor').innerHTML=Object.keys(groups).sort((a,b)=>a-b).map(m=>{const g=groups[m];return `<div class="fg n${g.length}">${g.map(i=>pickSet&&pickSet.has(i)?cardEl(i,'pick','button'):cardEl(i,hl.has(i)?'new':'')).join('')}</div>`}).join('');
   const me=S.p[ME],myTurn=myTurnNow()&&!busy&&!S.pick&&!(online()&&!isHost()&&NET.sent);
-  $('me').className=myTurnNow()?'on':'';$('myName').textContent=online()?me.name+(SPEC?' (관전 중: 손패 가림)':''):'나';
+  $('me').className=myTurnNow()?'on':'';$('myName').innerHTML=(online()?esc(me.name)+(SPEC?' (관전 중: 손패 가림)':''):'나')+SUN(ME);
   $('myPt').textContent=cardPts(me.cap);$('myYaks').innerHTML=yakHTML(me.cap);
   $('myCaps').innerHTML=capsHTML(me.cap)||'<span style="opacity:.5;font-size:13px">먹은 패가 여기 모입니다</span>';
   const fm=new Set(S.floor.map(mon));
   $('hand').className=myTurn?'':'wait';
   $('hand').innerHTML=SPEC?me.hand.map(()=>`<div class="card back">${backSVG}</div>`).join(''):me.hand.map(i=>cardEl(i,myTurn&&fm.has(mon(i))?'match':'','button')).join('');
   if(pk){$('pickWho').textContent='같은 달 패가 두 장 있어요';$('pickCards').innerHTML=pk.opts.map(i=>cardEl(i,'pick','button')).join('');$('mPick').hidden=false}else $('mPick').hidden=true;
+  if(!$('mCap').hidden&&capPi!=null&&S.p[capPi])showCap(capPi);
   if(S.over&&S.res)showEnd();
   if(online()&&NET.host)push();
 }
@@ -460,7 +490,9 @@ function nextRound(){
     totals=S.totals.map((t,i)=>((seats[i]&&seats[i].uid)||null)===(S.p[i].uid||null)?t:0);
     NET.seats=seats;
   }
-  deal(S.n,totals,S.round+1,(S.start+1)%S.n);next();
+  // 이전 판 1등(동점이면 앞자리)이 선
+  const r=S.res,win=r?r.reduce((b,x,i)=>x.net>r[b].net?i:b,0):(S.start+1)%S.n;
+  $('mCap').hidden=true;deal(S.n,totals,S.round+1,win);next();
 }
 
 // ---- 이벤트 ----
@@ -493,6 +525,9 @@ $('bNew').onclick=()=>{if(!S&&!online())return toStart();$('quitTxt').textConten
 $('bQuitY').onclick=toStart;$('bQuitN').onclick=()=>$('mQuit').hidden=true;
 const showRule=()=>$('mRule').hidden=false;
 $('bRule').onclick=showRule;$('bRule2').onclick=showRule;$('bRuleX').onclick=()=>$('mRule').hidden=true;
+$('opps').addEventListener('click',e=>{const s=e.target.closest('.seat');if(s&&S)showCap(+s.dataset.pi)});
+$('myCaps').addEventListener('click',()=>{if(S)showCap(ME)});
+$('bCapX').onclick=()=>{$('mCap').hidden=true;capPi=null};$('mCap').addEventListener('click',e=>{if(e.target.id==='mCap'){$('mCap').hidden=true;capPi=null}});
 $('bNext').onclick=()=>{if(isHost())nextRound()};$('bReset').onclick=toStart;
 $('chart').innerHTML=Array.from({length:12},(_,m)=>`<div class="cm"><b>${m+1}월 ${MON[m+1]}</b>${[0,1,2,3].map(k=>cardEl(m*4+k)).join('')}</div>`).join('');
 $('hero').innerHTML=[0,8,28,44,40].map((i,k)=>cardEl(i,'').replace('class="card ','style="--r:'+(k-2)*6+'deg" class="card ')).join('');
